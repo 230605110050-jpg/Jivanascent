@@ -1,0 +1,17 @@
+# Local secrets and environment overrides
+.env
+.env.*
+!.env.example
+
+# Local dependencies and deployment state
+node_modules/
+.netlify
+.netlify/
+
+# Machine-specific agent configuration and generated skills
+.mcp.json
+.grok/
+.tsupgrader/
+
+# Backup files
+*.bak

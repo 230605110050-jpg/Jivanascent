@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#18181b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JS Parfume">
+  <title>JS Parfume - POS & Inventory Atelier</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/logo-512.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/logo-512.png">
+
+  <!-- Preload Critical Font (fastest render) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Custom Stylesheet (critical - load first) -->
+  <link rel="stylesheet" href="css/style.css?v=13">
+
+  <!-- Tailwind CSS CDN (defer non-critical) -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+</head>
+<body class="bg-zinc-50 text-zinc-900 min-h-screen flex flex-col md:flex-row antialiased selection:bg-zinc-900 selection:text-white">
+
+  <!-- Desktop Sidebar Navigation -->
+  <aside id="nav" class="w-64 bg-zinc-950 text-zinc-300 p-5 shrink-0 hidden md:flex md:flex-col justify-between border-r border-zinc-900 select-none"></aside>
+
+  <!-- Mobile Top Header Bar -->
+  <header class="md:hidden sticky top-0 z-30 bg-zinc-950/95 backdrop-blur-md text-white px-4 py-3 flex items-center justify-between border-b border-zinc-800/80 shadow-sm select-none">
+    <a href="#toko" aria-label="Kembali ke toko online JS Parfume" class="flex items-center gap-3 text-white no-underline">
+      <img src="icons/logo-512.png" alt="Logo JS Parfume" class="w-10 h-10 object-contain shrink-0">
+      <div>
+        <div class="font-bold text-sm tracking-tight text-white leading-none">JS PARFUME</div>
+        <div id="mob-sub" class="text-[11px] text-zinc-400 font-medium leading-tight mt-0.5">Atelier POS</div>
+      </div>
+    </a>
+    <div id="mob-db-status" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800">
+      <span id="mob-db-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+      <span id="mob-db-text">Memuat...</span>
+    </div>
+    <button id="install-app" type="button" hidden class="px-2.5 py-1.5 rounded-lg bg-white text-zinc-950 text-[11px] font-bold">
+      Pasang
+    </button>
+    <button id="logout-app" type="button" hidden onclick="logoutApp()" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 text-white text-[11px] font-bold">
+      Keluar
+    </button>
+  </header>
+
+  <!-- Main Content Wrapper -->
+  <main class="flex-1 min-w-0 p-3.5 sm:p-6 md:p-8 pb-28 md:pb-12 overflow-x-hidden max-w-7xl mx-auto w-full">
+    <!-- Loading Skeleton (shown before JS loads) -->
+    <div id="skeleton" class="animate-pulse space-y-4">
+      <div class="h-8 bg-zinc-200 rounded-lg w-48"></div>
+      <div class="h-4 bg-zinc-200 rounded w-72"></div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mt-6">
+        <div class="h-28 bg-zinc-200 rounded-2xl"></div>
+        <div class="h-28 bg-zinc-200 rounded-2xl"></div>
+        <div class="h-28 bg-zinc-200 rounded-2xl"></div>
+        <div class="h-28 bg-zinc-200 rounded-2xl"></div>
+      </div>
+      <div class="h-48 bg-zinc-200 rounded-2xl mt-4"></div>
+    </div>
+    <!-- Top Action / Title Bar -->
+    <div id="bar"></div>
+    <!-- Dynamic View Content -->
+    <div id="view"></div>
+  </main>
+
+  <div id="receipt-print" aria-hidden="true"></div>
+
+  <!-- Mobile Floating Action Button (FAB) -->
+  <button id="fab-add" class="fab md:hidden" title="Tambah Transaksi" aria-label="Tambah Transaksi">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+    </svg>
+  </button>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="bottom-nav md:hidden select-none">
+    <a href="#ringkasan" class="nav-item" data-nav="ringkasan">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
+      </svg>
+      <span>Ringkasan</span>
+    </a>
+    <a href="#transaksi" class="nav-item" data-nav="transaksi">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+      </svg>
+      <span>Kasir</span>
+    </a>
+    <a href="#aroma" class="nav-item" data-nav="stok">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+      </svg>
+      <span>Inventori</span>
+    </a>
+    <a href="#pembelian" class="nav-item" data-nav="pembelian">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"/>
+      </svg>
+      <span>Belanja</span>
+    </a>
+    <a href="#perbandingan" class="nav-item" data-nav="perbandingan" aria-label="Analisis laba rugi">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 14l4-4 4 4 6-7"/>
+      </svg>
+      <span>Laba</span>
+    </a>
+    <button id="mobile-menu-trigger" type="button" class="nav-item" data-a="mobile-menu" data-nav="menu" aria-controls="mobile-menu" aria-expanded="false">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6h16.5M3.75 12h16.5M3.75 18h16.5"/>
+      </svg>
+      <span>Semua</span>
+    </button>
+  </nav>
+
+  <div id="mobile-menu" class="mobile-menu md:hidden" hidden aria-hidden="true">
+    <button type="button" class="mobile-menu-backdrop" data-a="close-mobile-menu" aria-label="Tutup menu"></button>
+    <section class="mobile-menu-panel" role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title">
+      <header class="mobile-menu-header">
+        <div>
+          <h2 id="mobile-menu-title">Semua Menu</h2>
+          <p>Pilih halaman yang ingin dibuka</p>
+        </div>
+        <button type="button" class="mobile-menu-close" data-a="close-mobile-menu" aria-label="Tutup menu">✕</button>
+      </header>
+      <nav id="mobile-menu-items" aria-label="Semua navigasi aplikasi"></nav>
+    </section>
+  </div>
+
+  <!-- Modal Dialog / Bottom Sheet Form -->
+  <div id="modal" class="fixed inset-0 bg-zinc-950/60 backdrop-blur-sm hidden items-center justify-center z-50 p-0 sm:p-4 transition-all">
+    <form id="f" class="bg-white rounded-t-3xl sm:rounded-2xl p-5 sm:p-7 w-full max-w-2xl max-h-[94vh] overflow-y-auto shadow-2xl relative border border-zinc-200/80"></form>
+  </div>
+
+  <!-- Shared Autocomplete Datalist -->
+  <datalist id="nm"></datalist>
+
+  <!-- Supabase Client (must load before backend.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+
+  <!-- App Scripts (order matters: data → engine → backend → storefront → app) -->
+  <script defer src="js/data.js?v=7"></script>
+  <script defer src="js/engine.js?v=6"></script>
+  <script defer src="js/backend.js?v=12"></script>
+  <script defer src="js/storefront.js?v=11"></script>
+  <script defer src="js/app.js?v=22"></script>
+
+  <!-- Export Libraries (lazy - only needed when user clicks Export) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Register Service Worker for PWA -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    // Hide skeleton once app renders
+    window.addEventListener('load', () => {
+      const sk = document.getElementById('skeleton');
+      if (sk) sk.style.display = 'none';
+    });
+  </script>
+</body>
+</html>

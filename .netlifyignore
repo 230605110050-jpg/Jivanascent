@@ -1,0 +1,9 @@
+.env
+.env.*
+.git/
+.netlify/
+node_modules/
+supabase/
+*.bak
+schema.sql
+README*.md
